@@ -1,7 +1,8 @@
+import { fileURLToPath } from 'node:url';
 // Menyalin library pihak ketiga & font ke www/ (aplikasi berjalan 100% offline)
 import fs from 'node:fs';
 import path from 'node:path';
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const nm = (p) => path.join(root, 'node_modules', p);
 const out = (p) => path.join(root, 'www', p);
 fs.mkdirSync(out('vendor'), { recursive: true });

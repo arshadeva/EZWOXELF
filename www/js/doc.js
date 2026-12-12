@@ -566,11 +566,15 @@
       const nodes = Array.from(tmp.childNodes);
       if (b) {
         const empty = TEXT_BLOCKS.test(b.tagName) && !b.textContent.trim() && !b.querySelector('img');
-        let ref = b; for (const n of nodes) { ref.after(n); ref = n; }
+        // kursor di awal paragraf yang berisi → sisipkan SEBELUM paragraf itu
+        let atStart = false; const r = curRange();
+        if (!empty && r && r.collapsed && b.contains(r.startContainer)) { const pre = document.createRange(); pre.setStart(b, 0); pre.setEnd(r.startContainer, r.startOffset); atStart = !pre.toString().replace(/\u200b/g, '').length; }
+        if (atStart) { for (const n of nodes) b.before(n); }
+        else { let ref = b; for (const n of nodes) { ref.after(n); ref = n; } }
         if (empty && after !== 'keep') b.remove();
       } else { const body = E.pages[E.pages.length - 1].body; nodes.forEach((n) => body.appendChild(n)); }
       const last = nodes[nodes.length - 1];
-      if (last && last.nodeType === 1 && !TEXT_BLOCKS.test(last.tagName)) { const p = document.createElement('p'); p.innerHTML = '<br>'; last.after(p); }
+      if (last && last.nodeType === 1 && !TEXT_BLOCKS.test(last.tagName) && !(last.nextElementSibling)) { const p = document.createElement('p'); p.innerHTML = '<br>'; last.after(p); }
       markDirty(); reflow(true); afterLayout();
       return nodes;
     }
