@@ -1,0 +1,6 @@
+{
+  "appId": "com.ezwoxelf.office",
+  "appName": "EZWOXELF",
+  "webDir": "www",
+  "android": { "allowMixedContent": false, "backgroundColor": "#0f766e" }
+}

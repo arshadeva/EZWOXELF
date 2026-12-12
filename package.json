@@ -1,0 +1,91 @@
+{
+  "name": "ezwoxelf",
+  "productName": "EZWOXELF",
+  "version": "1.0.0",
+  "description": "EZWOXELF - Office serba mudah: Dokumen, Lembar Hitung, Presentasi, PDF",
+  "main": "electron/main.js",
+  "author": "EZWOXELF",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "vendor": "node scripts/copy-vendor.mjs",
+    "start": "npm run vendor && electron .",
+    "serve": "npm run vendor && node scripts/serve.mjs",
+    "dist:win": "npm run vendor && electron-builder --win --x64 --publish never",
+    "cap:sync": "npm run vendor && npx cap sync android",
+    "tokens": "node scripts/gen-tokens.mjs",
+    "tokens:read": "node scripts/decrypt-tokens.mjs"
+  },
+  "build": {
+    "appId": "com.ezwoxelf.office",
+    "productName": "EZWOXELF",
+    "files": [
+      "electron/**",
+      "www/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "EZWOXELF",
+      "artifactName": "EZWOXELF-Setup-${version}.${ext}",
+      "createStartMenuShortcut": true
+    },
+    "portable": {
+      "artifactName": "EZWOXELF-Portable-${version}.${ext}"
+    },
+    "extraMetadata": {
+      "main": "electron/main.js"
+    }
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "@expo-google-fonts/arimo": "^0.4.3",
+    "@expo-google-fonts/caladea": "^0.4.2",
+    "@expo-google-fonts/carlito": "^0.4.1",
+    "@expo-google-fonts/cousine": "^0.4.3",
+    "@expo-google-fonts/eb-garamond": "^0.4.3",
+    "@expo-google-fonts/gelasio": "^0.4.1",
+    "@expo-google-fonts/lora": "^0.4.2",
+    "@expo-google-fonts/montserrat": "^0.4.2",
+    "@expo-google-fonts/poppins": "^0.4.1",
+    "@expo-google-fonts/tinos": "^0.4.2",
+    "docx": "^9.16.2",
+    "mammoth": "^1.13.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^3.11.174",
+    "pdfmake": "^0.2.23",
+    "pptxgenjs": "^4.0.1",
+    "xlsx": "^0.18.5"
+  }
+}

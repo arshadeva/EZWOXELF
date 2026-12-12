@@ -1,0 +1,128 @@
+name: Build EZWOXELF (APK + EXE)
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows EXE
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run vendor
+      - name: Build EXE (installer + portable)
+        run: npx electron-builder --win --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EZWOXELF-Windows
+          path: |
+            dist/*.exe
+          if-no-files-found: error
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npm run vendor
+      - name: Buat proyek Android
+        run: |
+          npx cap add android
+          # ikon aplikasi
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          cp -r build/android/res/. android/app/src/main/res/
+          # izin simpan ke folder Documents (Android lama)
+          MAN=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<application android:requestLegacyExternalStorage="true"#' $MAN
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n</manifest>#' $MAN
+          # nomor versi
+          for G in android/app/build.gradle android/app/build.gradle.kts; do
+            [ -f "$G" ] || continue
+            sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionCode = [0-9]+/versionCode = ${{ github.run_number }}/" "$G"
+            sed -i -E "s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/; s/versionName = \"[^\"]*\"/versionName = \"1.0.${{ github.run_number }}\"/" "$G"
+          done
+          npx cap sync android
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Tanda tangani APK
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          IN=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          mkdir -p out
+          cp "$IN" out/EZWOXELF-unsigned.apk
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > ks.jks
+            echo "Memakai keystore resmi dari GitHub Secrets"
+          else
+            echo "::warning::Secret ANDROID_KEYSTORE_BASE64 belum diisi - APK ditandatangani dengan kunci sementara"
+            KS_PASS=ezwoxelf-temp; KEY_PASS=ezwoxelf-temp; KEY_ALIAS=ezwoxelf
+            keytool -genkeypair -keystore ks.jks -alias $KEY_ALIAS -keyalg RSA -keysize 2048 -validity 36500 -storepass $KS_PASS -keypass $KEY_PASS -dname "CN=EZWOXELF, C=ID"
+          fi
+          $BT/zipalign -f -p 4 "$IN" out/aligned.apk
+          $BT/apksigner sign --ks ks.jks --ks-pass pass:$KS_PASS --ks-key-alias "$KEY_ALIAS" --key-pass pass:$KEY_PASS --out out/EZWOXELF.apk out/aligned.apk
+          $BT/apksigner verify --print-certs out/EZWOXELF.apk
+          rm -f ks.jks out/aligned.apk out/*.idsig
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EZWOXELF-Android
+          path: out/*.apk
+          if-no-files-found: error
+
+  release:
+    name: Rilis
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - run: ls -la files
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: EZWOXELF 1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          body: |
+            **EZWOXELF** — Office serba mudah (Dokumen, Lembar Hitung, Presentasi, PDF).
+
+            - **EZWOXELF.apk** — Android (pasang langsung)
+            - **EZWOXELF-Setup-*.exe** — Windows (installer)
+            - **EZWOXELF-Portable-*.exe** — Windows (tanpa instal)
+          files: |
+            files/EZWOXELF.apk
+            files/*.exe
