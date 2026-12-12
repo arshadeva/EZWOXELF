@@ -7,3 +7,4 @@ EZWOXELF-TOKENS*.csv
 PASSWORD*.txt
 www/vendor/
 www/fonts/
+/release/
