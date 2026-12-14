@@ -13,6 +13,8 @@
     footer: { on: true, text: '', align: 'left', line: false, pageNum: true, numAlign: 'center', fmt: 'n', roman: 0, hideFirst: false, start: 1 },
   });
   EZ.Doc.newDoc = (title = 'Dokumen Baru') => ({ id: EZ.uid(), type: 'doc', title, settings: EZ.Doc.defaults(), pages: [{ hard: false, html: '<p><br></p>' }] });
+  // "Spasi 1" di Word = tinggi baris alami font (± 1,15 × ukuran huruf)
+  EZ.Doc.WL = 1.15;
   EZ.Doc.STANDARD = { font: 'Times New Roman', fontSize: 12, lineHeight: 1.5, margin: { t: 4, b: 3, l: 4, r: 3 }, indent: true, justify: true, size: 'A4' };
 
   // ---------- sanitasi HTML (tempel / impor) ----------
@@ -82,7 +84,7 @@
     function pageDims() { let [w, hh] = SIZES[S.size] || SIZES.A4; if (S.orient === 'landscape') [w, hh] = [hh, w]; return { w, h: hh }; }
     function applyStyles() {
       const d = pageDims(); const f = EZ.fontByName(S.font) || EZ.FONTS[0];
-      pagesBox.style.fontFamily = f.css; pagesBox.style.fontSize = S.fontSize + 'pt'; pagesBox.style.lineHeight = S.lineHeight;
+      pagesBox.style.fontFamily = f.css; pagesBox.style.fontSize = S.fontSize + 'pt'; pagesBox.style.lineHeight = S.lineHeight * EZ.Doc.WL;
       pagesBox.classList.toggle('num-bab', S.numbering === 'bab');
       let css = pagesBox.querySelector('style'); if (!css) { css = h('style'); pagesBox.prepend(css); }
       css.textContent = `.doc-pages .page-body p{text-align:${S.justify ? 'justify' : 'left'};text-indent:${S.indent ? '1.25cm' : '0'}}
@@ -156,7 +158,7 @@
     // ---------- paginasi otomatis ----------
     const overflow = (b) => b.scrollHeight > b.clientHeight + 1;
     function contentBottom(b) { const l = b.lastElementChild; if (!l) return 0; const cs = getComputedStyle(l); return l.offsetTop + l.offsetHeight + parseFloat(cs.marginBottom || 0); }
-    const lineH = () => S.fontSize * 1.333 * S.lineHeight;
+    const lineH = () => S.fontSize * 1.333 * S.lineHeight * EZ.Doc.WL;
     function ensureNextSoft(i) {
       const nx = E.pages[i + 1];
       if (nx && !nx.hard) return nx;
@@ -558,7 +560,7 @@
       else { document.execCommand('styleWithCSS', false, true); document.execCommand('fontName', false, f.css); }
       markDirty(); reflow(true);
     }
-    function lineSpacing(v) { restoreSel(); pushUndo(); const bl = selectedBlocks(); bl.forEach((b) => (b.style.lineHeight = v)); markDirty(); reflow(true); }
+    function lineSpacing(v) { restoreSel(); pushUndo(); const bl = selectedBlocks(); bl.forEach((b) => (b.style.lineHeight = String(+v * EZ.Doc.WL))); markDirty(); reflow(true); }
     function insertBlocks(html, after) {
       restoreSel(); pushUndo();
       const b = selectedBlocks().pop();
@@ -825,13 +827,33 @@
       if (!file) file = await EZ.pickFile('.docx'); if (!file) return;
       const done = EZ.loading('Membuka file Word...');
       try {
-        const res = await window.mammoth.convertToHtml({ arrayBuffer: await EZ.readFile(file) }, { convertImage: window.mammoth.images.imgElement((im) => im.read('base64').then((b) => ({ src: 'data:' + im.contentType + ';base64,' + b }))) });
+        const buf = await EZ.readFile(file);
+        let r = null;
+        if (window.DecompressionStream) { try { r = await EZ.DocxImport.parse(buf); } catch (e) { console.error(e); r = null; } }
         pushUndo();
         pagesBox.querySelectorAll('.page').forEach((x) => x.remove()); E.pages = [];
-        insertPage(0, false, EZ.Doc.sanitize(res.value) || '<p><br></p>');
+        if (r) {
+          Object.assign(S, r.settings);
+          Object.assign(S.footer, r.footer); Object.assign(S.header, r.header);
+          const objs = r.pages.map((pg, i) => { const p = insertPage(i, i > 0 && pg.hard, pg.html); return p; });
+          applyStyles();
+          if (document.fonts && document.fonts.ready) await document.fonts.ready;
+          await new Promise((res) => requestAnimationFrame(res));
+          EZ.DocxImport.layoutTabs(pagesBox);
+          // gambar: tunggu dimuat agar tinggi benar
+          await Promise.all(Array.from(pagesBox.querySelectorAll('img')).map((im) => (im.complete ? 0 : new Promise((res) => { im.onload = im.onerror = res; }))));
+          reflow(true);
+          const rp = r.footer.romanUntilPage != null ? objs[r.footer.romanUntilPage] : null;
+          S.footer.roman = rp ? Math.max(0, E.pages.indexOf(rp)) : 0;
+          delete S.footer.romanUntilPage;
+        } else {
+          const res = await window.mammoth.convertToHtml({ arrayBuffer: buf }, { convertImage: window.mammoth.images.imgElement((im) => im.read('base64').then((b) => ({ src: 'data:' + im.contentType + ';base64,' + b }))) });
+          insertPage(0, false, EZ.Doc.sanitize(res.value) || '<p><br></p>');
+        }
         ctx.setTitle(file.name.replace(/\.docx$/i, ''));
-        reflow(true); markDirty(); EZ.toast('File Word dibuka ✅', 'ok');
-      } catch (e) { EZ.toast('Gagal membuka file: ' + e.message, 'err'); }
+        applyStyles(); reflow(true); afterLayout(); R.refresh(); fitZoom(); markDirty();
+        EZ.toast('File Word dibuka', 'ok');
+      } catch (e) { console.error(e); EZ.toast('Gagal membuka file: ' + e.message, 'err'); }
       done();
     }
     E.importDocx = importDocx;

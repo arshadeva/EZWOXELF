@@ -27,6 +27,12 @@
       }
       if (n.nodeType !== 1) return;
       if (n.hasAttribute('data-caret')) return;
+      if (n.classList && n.classList.contains('ez-tab')) { // tab Word -> spasi / titik sepanjang lebarnya
+        const cs = getComputedStyle(n); const fs = parseFloat(cs.fontSize) || 16; const w = parseFloat(n.style.width) || fs;
+        const dot = n.classList.contains('ld-dot');
+        runs.push({ text: dot ? ' ' + '.'.repeat(Math.max(1, Math.round(w / (fs * 0.27)) - 2)) + ' ' : '\u00a0'.repeat(Math.max(1, Math.round(w / (fs * 0.25)))), b: false, i: false, u: false, color: EZ.rgbToHex(cs.color), font: EZ.fontFromStack(cs.fontFamily), size: fs * PX_PT });
+        return;
+      }
       if (n.tagName === 'BR') { if (n.nextSibling || runs.length === 0) runs.push({ br: true }); return; }
       if (n.tagName === 'IMG') return;
       for (const c of n.childNodes) walk(c);
@@ -135,7 +141,8 @@
       if (r.sup) o.superScript = true; if (r.sub) o.subScript = true;
       return new D.TextRun(o);
     };
-    const spacing = (pp) => ({ line: Math.round(240 * Math.min(3, Math.max(0.8, pp.lh))), lineRule: D.LineRuleType ? D.LineRuleType.AUTO : undefined, before: Math.round(pp.before * PX_PT * 20), after: Math.round(pp.after * PX_PT * 20) });
+    const indentOf = (pp) => { const o = {}; if (pp.padLeft) o.left = Math.round(pp.padLeft * 15); if (pp.indent > 0) o.firstLine = Math.round(pp.indent * 15); else if (pp.indent < 0) o.hanging = Math.round(-pp.indent * 15); return Object.keys(o).length ? o : undefined; };
+    const spacing = (pp) => ({ line: Math.round(240 * Math.min(3, Math.max(0.8, pp.lh / EZ.Doc.WL))), lineRule: D.LineRuleType ? D.LineRuleType.AUTO : undefined, before: Math.round(pp.before * PX_PT * 20), after: Math.round(pp.after * PX_PT * 20) });
     const HL = { 1: D.HeadingLevel.HEADING_1, 2: D.HeadingLevel.HEADING_2, 3: D.HeadingLevel.HEADING_3 };
     // bagi section (halaman romawi vs angka)
     const romanN = F.pageNum ? E.romanCount() : 0;
@@ -148,7 +155,7 @@
       const brk = b.hard && !(k === splitAt);
       const out = children[sec];
       if (b.t === 'p') {
-        out.push(new D.Paragraph({ children: b.runs.map(run), alignment: AL[b.pp.align], heading: HL[b.level], spacing: spacing(b.pp), indent: b.pp.indent ? { firstLine: Math.round(b.pp.indent * 15) } : undefined, pageBreakBefore: brk || undefined, keepNext: b.level ? true : undefined }));
+        out.push(new D.Paragraph({ children: b.runs.map(run), alignment: AL[b.pp.align], heading: HL[b.level], spacing: spacing(b.pp), indent: indentOf(b.pp), pageBreakBefore: brk || undefined, keepNext: b.level ? true : undefined }));
       } else if (b.t === 'tochead') {
         out.push(new D.Paragraph({ children: [new D.TextRun({ text: b.text, bold: true, font: S.font, size: 28 })], alignment: D.AlignmentType.CENTER, spacing: { after: 240 }, pageBreakBefore: brk || undefined }));
       } else if (b.t === 'toc') {
@@ -285,7 +292,7 @@
       const top = (before) => { const v = pageTop ? before : Math.max(0, before - prevAfter); return v; };
       if (b.t === 'p') {
         const runs = b.runs.length ? b.runs.map(run) : [{ text: ' ' }];
-        content.push({ text: runs, alignment: b.pp.align, lineHeight: lhFor(b.pp), leadingIndent: b.pp.indent * PX_PT || undefined, margin: [b.pp.padLeft * PX_PT, top(b.pp.before * PX_PT), 0, b.pp.after * PX_PT], pageBreak: brk, headlineLevel: b.level || undefined, fontSize: b.pp.fs });
+        content.push({ text: runs, alignment: b.pp.align, lineHeight: lhFor(b.pp), leadingIndent: b.pp.indent > 0 ? b.pp.indent * PX_PT : undefined, margin: [b.pp.padLeft * PX_PT, top(b.pp.before * PX_PT), 0, b.pp.after * PX_PT], pageBreak: brk, headlineLevel: b.level || undefined, fontSize: b.pp.fs });
       } else if (b.t === 'tochead') {
         content.push({ text: b.text, bold: true, fontSize: b.pp.fs, alignment: 'center', lineHeight: lhFor(b.pp), margin: [0, top(b.pp.before * PX_PT), 0, b.pp.after * PX_PT], pageBreak: brk });
       } else if (b.t === 'toc') {
