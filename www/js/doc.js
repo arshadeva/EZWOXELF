@@ -73,11 +73,11 @@
     const pagesBox = h('div', { class: 'doc-pages' });
     const area = h('div', { class: 'doc-area' }, pagesBox);
     const status = h('div', { class: 'doc-status' }, '');
+    const zoomLbl = h('span', null, '100%');
     const zoomBox = h('div', { class: 'doc-zoom' },
       h('button', { class: 'iconbtn', title: 'Perkecil', onclick: () => setZoom(E.zoom - 0.1) }, icon('zoomOut')),
-      h('button', { class: 'iconbtn', title: 'Pas layar', onclick: () => fitZoom() }, icon('page')),
+      h('button', { class: 'zl', title: 'Pas layar', onclick: () => fitZoom() }, icon('fit'), zoomLbl),
       h('button', { class: 'iconbtn', title: 'Perbesar', onclick: () => setZoom(E.zoom + 0.1) }, icon('zoomIn')));
-    area.append(status, zoomBox);
 
     function pageDims() { let [w, hh] = SIZES[S.size] || SIZES.A4; if (S.orient === 'landscape') [w, hh] = [hh, w]; return { w, h: hh }; }
     function applyStyles() {
@@ -768,53 +768,50 @@
     const docFontSel = h('select', { class: 'rsel', onchange: (e) => { pushUndo(); S.font = e.target.value; applyStyles(); reflow(true); markDirty(); } }, EZ.FONTS.map((f) => h('option', { value: f.name }, f.name)));
     const docSizeSel = h('select', { class: 'rsel', style: { maxWidth: '120px' }, onchange: (e) => { pushUndo(); S.fontSize = +e.target.value; applyStyles(); reflow(true); markDirty(); } }, EZ.SIZES.slice(0, 9).map(([s, l]) => h('option', { value: s }, l)));
     const docLhSel = h('select', { class: 'rsel', style: { maxWidth: '120px' }, onchange: (e) => { pushUndo(); S.lineHeight = +e.target.value; applyStyles(); reflow(true); markDirty(); } }, [['1', 'Spasi 1'], ['1.15', 'Spasi 1,15'], ['1.5', 'Spasi 1,5'], ['2', 'Spasi 2']].map(([v, l]) => h('option', { value: v }, l)));
-    const colorIn = h('input', { type: 'color', class: 'rcolor', value: '#000000', title: 'Warna huruf', onchange: (e) => exec('foreColor', e.target.value) });
-    const hlIn = h('input', { type: 'color', class: 'rcolor', value: '#fff176', title: 'Stabilo', onchange: (e) => exec('hiliteColor', e.target.value) });
-    const btnB = rb('', 'bold', () => exec('bold'), { sm: true, title: 'Tebal (Ctrl+B)' }), btnI = rb('', 'italic', () => exec('italic'), { sm: true, title: 'Miring' }), btnU = rb('', 'underline', () => exec('underline'), { sm: true, title: 'Garis bawah' });
-    const numBtns = {};
-    const tabs = {
-      'Beranda': () => [
+    const colorIn = h('input', { type: 'color', value: '#000000', title: 'Warna huruf', onchange: (e) => exec('foreColor', e.target.value) });
+    const hlIn = h('input', { type: 'color', value: '#fff176', title: 'Stabilo', onchange: (e) => exec('hiliteColor', e.target.value) });
+    const btnB = rb('Tebal', 'bold', () => exec('bold'), { title: 'Tebal (Ctrl+B)' }), btnI = rb('Miring', 'italic', () => exec('italic')), btnU = rb('Garis Bawah', 'underline', () => exec('underline'));
+    fontSel.value = S.font; sizeSel.value = S.fontSize; spSel.value = String(S.lineHeight);
+    const fontTile = EZ.selTile(fontSel, 'font'), sizeTile = EZ.selTile(sizeSel, 'size', (t) => 'Ukuran ' + t), spTile = EZ.selTile(spSel, 'spacing', (t) => t.replace(' (laporan)', ''));
+    const docFontTile = EZ.selTile(docFontSel, 'font'), docSizeTile = EZ.selTile(docSizeSel, 'size', (t) => 'Ukuran ' + t), docLhTile = EZ.selTile(docLhSel, 'spacing');
+    const colorTile = EZ.colorTile(colorIn, 'Warna', 'color'), hlTile = EZ.colorTile(hlIn, 'Stabilo', 'hl');
+    const toggle = (k, msg) => () => { pushUndo(); S[k] = !S[k]; applyStyles(); reflow(true); markDirty(); R.refresh(); if (msg) EZ.toast(msg(S[k])); };
+    const R = EZ.ribbon([
+      { name: 'Tulis', icon: 'pen', build: () => [
         rgroup('Urungkan', rb('Batal', 'undo', doUndo), rb('Ulangi', 'redo', doRedo)),
-        rgroup('Struktur (1 klik)', rb('Judul / BAB', null, () => setBlock('H1'), { big: 'H1', title: 'Jadikan Judul utama (BAB) — nomor otomatis' }), rb('Sub Judul', null, () => setBlock('H2'), { big: '1.1', title: 'Jadikan Sub Judul — nomor otomatis 1.1' }), rb('Sub-sub Judul', null, () => setBlock('H3'), { big: '1.1.1', title: 'Jadikan Sub-sub Judul — nomor otomatis 1.1.1' }), rb('Teks Biasa', null, () => setBlock('P'), { big: '¶' }), rb('Judul Tanpa No.', null, () => setBlock('H1', { 'data-nonum': '' }), { big: 'H', title: 'Judul tanpa nomor (Kata Pengantar, Daftar Pustaka, dll)' })),
-        EZ.rgroup2('Huruf', [[fontSel, sizeSel], [btnB, btnI, btnU, colorIn, hlIn, rb('', 'format', () => exec('removeFormat'), { sm: true, title: 'Hapus format' })]]),
-        EZ.rgroup2('Paragraf', [[rb('', 'alL', () => exec('justifyLeft'), { sm: true, title: 'Rata kiri' }), rb('', 'alC', () => exec('justifyCenter'), { sm: true, title: 'Rata tengah' }), rb('', 'alR', () => exec('justifyRight'), { sm: true, title: 'Rata kanan' }), rb('', 'alJ', () => exec('justifyFull'), { sm: true, title: 'Rata kanan-kiri' })], [rb('', 'ul', () => exec('insertUnorderedList'), { sm: true, title: 'Poin-poin' }), rb('', 'ol', () => exec('insertOrderedList'), { sm: true, title: 'Daftar bernomor' }), spSel]]),
-        rgroup('Cepat', rb('Daftar Isi', 'toc', insertToc, { title: 'Buat/perbarui daftar isi otomatis' }), rb('Tabel', 'table', insertTable), rb('Halaman Baru', 'pageAdd', addBlankPage), rb('Gaya Laporan', 'star', standardStyle, { title: 'Terapkan format laporan standar Indonesia' })),
-      ],
-      'Sisipkan': () => [
-        rgroup('Otomatis', rb('Daftar Isi', 'toc', insertToc), rb('Ket. Tabel', 'caption', () => insertCaption('tabel'), { title: 'Keterangan tabel bernomor otomatis' }), rb('Ket. Gambar', 'caption', () => insertCaption('gambar'), { title: 'Keterangan gambar bernomor otomatis' })),
-        rgroup('Isi', rb('Tabel', 'table', insertTable), rb('Gambar', 'image', () => insertImageFile()), rb('Garis', 'hr', () => insertBlocks('<hr>', 'keep')), rb('Tanda Tangan', 'text', insertSign, { title: 'Kolom tanda tangan pembimbing & penyusun' })),
-        rgroup('Atur Tabel', rb('+ Baris', 'rowAdd', () => tableOp('rowAdd')), rb('+ Kolom', 'colAdd', () => tableOp('colAdd')), rb('− Baris', 'trash', () => tableOp('rowDel')), rb('− Kolom', 'trash', () => tableOp('colDel')), rb('Hapus Tabel', 'trash', () => tableOp('del'))),
-      ],
-      'Halaman': () => [
-        rgroup('Halaman', rb('Halaman Kosong', 'pageAdd', addBlankPage, { title: 'Tambah 1 halaman kosong setelah halaman ini' }), rb('Potong ke Hal. Baru', 'pagebreak', pageBreakHere, { title: 'Teks setelah kursor pindah ke halaman baru (Ctrl+Enter)' }), rb('Hapus Hal. Kosong', 'pageDel', deleteEmptyPages, { title: 'Hapus semua halaman yang kosong' }), rb('Hapus Hal. Ini', 'trash', deleteThisPage)),
-        rgroup('Header & Footer', rb('Footer', 'footer', footerDialog, { title: 'Footer muncul otomatis di setiap halaman' }), rb('Nomor Hal.', 'ol', footerDialog), rb('Header', 'header', headerDialog)),
-        rgroup('Kertas', rb('Ukuran & Margin', 'margin', pageSetup), rb('Gaya Laporan', 'star', standardStyle)),
-      ],
-      'Format': () => {
-        numBtns.bab = rb('BAB I', null, () => setNumbering('bab'), { big: 'I', cls: S.numbering === 'bab' ? 'on' : '' });
-        numBtns.angka = rb('1. / 1.1', null, () => setNumbering('angka'), { big: '1.1', cls: S.numbering === 'angka' ? 'on' : '' });
-        numBtns.none = rb('Tanpa', null, () => setNumbering('none'), { big: '–', cls: S.numbering === 'none' ? 'on' : '' });
-        return [
-          rgroup('Penomoran Judul Otomatis', numBtns.bab, numBtns.angka, numBtns.none,
-            rb('BAB Hal. Baru', 'pagebreak', () => { S.h1NewPage = !S.h1NewPage; pushUndo(); reflow(true); markDirty(); refreshRibbon(); EZ.toast(S.h1NewPage ? 'Setiap BAB/Judul mulai di halaman baru' : 'BAB tidak lagi dipaksa ke halaman baru'); }, { cls: S.h1NewPage ? 'on' : '', title: 'Setiap Judul (BAB) otomatis mulai di halaman baru' })),
-          EZ.rgroup2('Gaya Seluruh Dokumen', [[docFontSel, docSizeSel], [docLhSel,
-            rb('Menjorok', 'alL', () => { S.indent = !S.indent; applyStyles(); reflow(true); markDirty(); refreshRibbon(); }, { sm: true, cls: S.indent ? 'on' : '', title: 'Baris pertama paragraf menjorok 1,25 cm' }),
-            rb('Rata', 'alJ', () => { S.justify = !S.justify; applyStyles(); reflow(true); markDirty(); refreshRibbon(); }, { sm: true, cls: S.justify ? 'on' : '', title: 'Paragraf rata kanan-kiri' })]]),
-          rgroup('Satu Klik', rb('Gaya Laporan Standar', 'star', standardStyle)),
-        ];
-      },
-      'File': () => [
-        rgroup('Simpan', rb('Simpan', 'save', () => ctx.save()), rb('Word (.docx)', 'doc', () => EZ.DocExport.docx(E)), rb('PDF', 'pdf', () => EZ.DocExport.pdf(E)), EZ.isNative ? null : rb('Cetak', 'print', () => EZ.DocExport.print(E))),
+        rgroup('Judul (nomor otomatis)', rb('Judul / BAB', 'h1', () => setBlock('H1'), { title: 'Jadikan Judul utama (BAB) — nomor otomatis' }), rb('Sub Judul', 'h2', () => setBlock('H2'), { title: 'Jadikan Sub Judul — nomor otomatis 1.1' }), rb('Sub-sub Judul', 'h3', () => setBlock('H3'), { title: 'Jadikan Sub-sub Judul — nomor otomatis 1.1.1' }), rb('Teks Biasa', 'para', () => setBlock('P')), rb('Judul Tanpa No.', 'heading', () => setBlock('H1', { 'data-nonum': '' }), { title: 'Judul tanpa nomor (Kata Pengantar, Daftar Pustaka, dll)' })),
+        rgroup('Gaya Huruf', btnB, btnI, btnU),
+        rgroup('Rata', rb('Kiri', 'alL', () => exec('justifyLeft'), { title: 'Rata kiri' }), rb('Tengah', 'alC', () => exec('justifyCenter'), { title: 'Rata tengah' }), rb('Kanan', 'alR', () => exec('justifyRight'), { title: 'Rata kanan' }), rb('Penuh', 'alJ', () => exec('justifyFull'), { title: 'Rata kanan-kiri' })),
+        rgroup('Daftar', rb('Poin', 'ul', () => exec('insertUnorderedList'), { title: 'Poin-poin' }), rb('Nomor', 'ol', () => exec('insertOrderedList'), { title: 'Daftar bernomor' })),
+        rgroup('Cepat', rb('Daftar Isi', 'toc', insertToc, { title: 'Buat/perbarui daftar isi otomatis' }), rb('Tabel', 'table', insertTable), rb('Hal. Baru', 'pageAdd', addBlankPage)),
+      ] },
+      { name: 'Huruf', icon: 'font', build: () => [
+        rgroup('Huruf', fontTile, sizeTile, colorTile, hlTile),
+        rgroup('Gaya', btnB, btnI, btnU, rb('Hapus Format', 'erase', () => exec('removeFormat'))),
+        rgroup('Spasi', spTile),
+      ] },
+      { name: 'Sisipkan', icon: 'plus', build: () => [
+        rgroup('Isi', rb('Tabel', 'table', insertTable), rb('Gambar', 'image', () => insertImageFile()), rb('Daftar Isi', 'toc', insertToc), rb('Tanda Tangan', 'pen', insertSign, { title: 'Kolom tanda tangan pembimbing & penyusun' }), rb('Garis', 'hr', () => insertBlocks('<hr>', 'keep'))),
+        rgroup('Keterangan', rb('Ket. Tabel', 'caption', () => insertCaption('tabel'), { title: 'Keterangan tabel bernomor otomatis' }), rb('Ket. Gambar', 'caption', () => insertCaption('gambar'), { title: 'Keterangan gambar bernomor otomatis' })),
+        rgroup('Atur Tabel', rb('+ Baris', 'rowAdd', () => tableOp('rowAdd')), rb('+ Kolom', 'colAdd', () => tableOp('colAdd')), rb('− Baris', 'minus', () => tableOp('rowDel')), rb('− Kolom', 'minus', () => tableOp('colDel')), rb('Hapus Tabel', 'trash', () => tableOp('del'))),
+      ] },
+      { name: 'Halaman', icon: 'page', build: () => [
+        rgroup('Halaman', rb('Tambah Hal.', 'pageAdd', addBlankPage, { title: 'Tambah 1 halaman kosong setelah halaman ini' }), rb('Pindah ke Hal. Baru', 'pagebreak', pageBreakHere, { title: 'Teks setelah kursor pindah ke halaman baru (Ctrl+Enter)' }), rb('Hapus Hal. Kosong', 'pageDel', deleteEmptyPages, { title: 'Hapus semua halaman yang kosong' }), rb('Hapus Hal. Ini', 'trash', deleteThisPage)),
+        rgroup('Header & Footer', rb('Footer', 'footer', footerDialog, { title: 'Footer muncul otomatis di setiap halaman' }), rb('Nomor Hal.', 'hash', footerDialog), rb('Header', 'header', headerDialog)),
+        rgroup('Kertas', rb('Ukuran & Margin', 'margin', pageSetup), rb('Gaya Laporan', 'sparkle', standardStyle, { title: 'TNR 12, spasi 1,5, margin 4-4-3-3' })),
+      ] },
+      { name: 'Format', icon: 'layout', build: () => [
+        rgroup('Nomor Judul', rb('BAB I, II', 'h1', () => setNumbering('bab'), { cls: S.numbering === 'bab' ? 'on' : '' }), rb('1. / 1.1', 'ol', () => setNumbering('angka'), { cls: S.numbering === 'angka' ? 'on' : '' }), rb('Tanpa Nomor', 'heading', () => setNumbering('none'), { cls: S.numbering === 'none' ? 'on' : '' }),
+          rb('BAB Hal. Baru', 'pagebreak', toggle('h1NewPage', (v) => (v ? 'Setiap BAB/Judul mulai di halaman baru' : 'BAB tidak lagi dipaksa ke halaman baru')), { cls: S.h1NewPage ? 'on' : '', title: 'Setiap Judul (BAB) otomatis mulai di halaman baru' })),
+        rgroup('Seluruh Dokumen', docFontTile, docSizeTile, docLhTile, rb('Menjorok', 'para', toggle('indent'), { cls: S.indent ? 'on' : '', title: 'Baris pertama paragraf menjorok 1,25 cm' }), rb('Rata Penuh', 'alJ', toggle('justify'), { cls: S.justify ? 'on' : '', title: 'Paragraf rata kanan-kiri' })),
+        rgroup('Satu Klik', rb('Gaya Laporan', 'sparkle', standardStyle)),
+      ] },
+      { name: 'Simpan', icon: 'save', build: () => [
+        rgroup('Simpan', rb('Simpan', 'save', () => ctx.save()), rb('Word', 'doc', () => EZ.DocExport.docx(E), { title: 'Simpan sebagai Word (.docx)' }), rb('PDF', 'pdf', () => EZ.DocExport.pdf(E), { title: 'Simpan sebagai PDF' }), EZ.isNative ? null : rb('Cetak', 'print', () => EZ.DocExport.print(E))),
         rgroup('Buka', rb('Buka Word', 'upload', () => importDocx())),
-      ],
-    };
-    let curTab = 'Beranda';
-    const rtabs = h('div', { class: 'rtabs' }), rbody = h('div', { class: 'rbody' });
-    function refreshRibbon() {
-      rtabs.innerHTML = ''; for (const t of Object.keys(tabs)) rtabs.appendChild(h('button', { class: 'rtab' + (t === curTab ? ' on' : ''), onclick: () => { curTab = t; refreshRibbon(); } }, t));
-      rbody.innerHTML = ''; rbody.append(...tabs[curTab]().filter(Boolean));
-      docFontSel.value = S.font; docSizeSel.value = S.fontSize; docLhSel.value = String(S.lineHeight);
-    }
+      ] },
+    ], 'Tulis', () => { docFontSel.value = S.font; docSizeSel.value = S.fontSize; docLhSel.value = String(S.lineHeight); });
+    const refreshRibbon = R.refresh;
     function updateToolbarState() {
       try { btnB.classList.toggle('on', document.queryCommandState('bold')); btnI.classList.toggle('on', document.queryCommandState('italic')); btnU.classList.toggle('on', document.queryCommandState('underline')); } catch (e) { /* */ }
       const r = curRange(); if (!r) return;
@@ -822,7 +819,7 @@
       const cs = getComputedStyle(n); const f = EZ.fontFromStack(cs.fontFamily); if (f) fontSel.value = f.name;
       const pt = Math.round(parseFloat(cs.fontSize) * 0.75); if (EZ.SIZES.some(([s]) => s === pt)) sizeSel.value = pt;
     }
-    const ribbon = h('div', { class: 'ribbon' }, rtabs, rbody);
+    const ribbon = R.el;
 
     async function importDocx(file) {
       if (!file) file = await EZ.pickFile('.docx'); if (!file) return;
@@ -841,12 +838,13 @@
     E.importHtml = (html) => { pagesBox.querySelectorAll('.page').forEach((x) => x.remove()); E.pages = []; insertPage(0, false, EZ.Doc.sanitize(html) || '<p><br></p>'); reflow(true); markDirty(); };
 
     // ---------- zoom ----------
-    function setZoom(z) { E.zoom = Math.max(0.3, Math.min(2, Math.round(z * 100) / 100)); pagesBox.style.zoom = E.zoom; }
-    function fitZoom() { const w = area.clientWidth - 24; const pw = pageDims().w * CM + (window.innerWidth > 820 ? 100 : 0); setZoom(Math.min(1.1, w / pw)); }
+    function setZoom(z) { E.zoom = Math.max(0.3, Math.min(3, Math.round(z * 1000) / 1000)); pagesBox.style.zoom = E.zoom; zoomLbl.textContent = Math.round(E.zoom * 100) + '%'; }
+    EZ.pinchZoom(area, { get: () => E.zoom, set: setZoom, min: 0.3, max: 3 });
+    function fitZoom() { const w = area.clientWidth - 24; const pw = pageDims().w * CM + 24 + (window.innerWidth > 820 ? 100 : 0); setZoom(Math.min(1.1, w / pw)); }
     window.addEventListener('resize', EZ.debounce(fitZoom, 200));
 
     // ---------- bangun ----------
-    E.el = h('div', { class: 'editor' }, ribbon, area);
+    E.el = h('div', { class: 'editor' }, ribbon, h('div', { class: 'grid-area' }, area, status, zoomBox));
     E.area = area; E.pagesBox = pagesBox; E.settings = S; E.reflow = reflow; E.afterLayout = afterLayout;
     E.destroy = () => { document.removeEventListener('selectionchange', onSelChange); };
     E.flush = () => { if (EZ.License.canSave()) return EZ.store.put(E.serialize()); };

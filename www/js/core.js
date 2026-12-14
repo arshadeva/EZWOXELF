@@ -59,7 +59,16 @@
     font: 'M4 20L10 4h2l6 16M6.5 14h9', spacing: 'M10 6h10M10 12h10M10 18h10M5 5v14M3 7l2-2 2 2M3 17l2 2 2-2', margin: 'M3 3h18v18H3zM7 3v18M17 3v18M3 7h18M3 17h18',
     star: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z', menu: 'M4 6h16M4 12h16M4 18h16', logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
     share: 'M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4', file: 'M6 2h9l5 5v15H6zM14 2v6h6',
-    hr: 'M3 12h18', caption: 'M4 4h16v10H4zM7 18h10M9 21h6', anim: 'M4 12h3l3-8 4 16 3-8h3', next: 'M5 12h14M13 6l6 6-6 6', prev: 'M19 12H5M11 6l-6 6 6 6',
+    h1: 'M3 6v12M11 6v12M3 12h8M16 9l3-2v11', h2: 'M3 6v12M11 6v12M3 12h8M15 9.5a2.5 2.5 0 015 0c0 2.5-5 4.5-5 8.5h5', h3: 'M3 6v12M11 6v12M3 12h8M15 7h5l-3 4a3 3 0 11-2.5 5',
+    para: 'M13 4v16M17 4v16M19 4H9.5a4.5 4.5 0 000 9H13', heading: 'M6 4v16M18 4v16M6 12h12', times: 'M6 6l12 12M18 6L6 18', minus: 'M5 12h14',
+    divide: 'M5 12h14M12 6.5h.01M12 17.5h.01', avg: 'M4 19L20 5M12 3a9 9 0 100 18 9 9 0 000-18z', max: 'M12 20V5M6 11l6-6 6 6M5 3h14', min: 'M12 4v15M6 13l6 6 6-6M5 21h14',
+    hash: 'M5 9h15M4 15h15M10 3L8 21M16 3l-2 18', percent: 'M19 5L5 19M7 5a2 2 0 100 4 2 2 0 000-4zM17 15a2 2 0 100 4 2 2 0 000-4z', home: 'M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5',
+    pen: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4', size: 'M3 7V5h10v2M8 5v14M6 19h4M14 12v-1.5h7V12M17.5 10.5V19M16 19h3', palette: 'M12 3a9 9 0 100 18c1.1 0 2-.9 2-2 0-.6-.2-1-.5-1.4-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0021 9.7C21 5.9 17 3 12 3zM7.5 12h.01M9.5 7.5h.01M14.5 7.5h.01M17 11h.01',
+    hand: 'M8 13V5.5a1.5 1.5 0 013 0V12M11 11V4a1.5 1.5 0 013 0v7M14 11V5.5a1.5 1.5 0 013 0V13M17 10a1.5 1.5 0 013 0v4a7 7 0 01-7 7h-1a7 7 0 01-6-3.5L3.5 13a1.5 1.5 0 012.6-1.5L8 14',
+    sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z', gift: 'M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8S10 3 7.5 4.5 9 8 12 8zM12 8s2-5 4.5-3.5S15 8 12 8z',
+    crown: 'M3 18h18M4 8l4 4 4-7 4 7 4-4-2 10H6z', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 100 6 3 3 0 000-6z', help: 'M12 3a9 9 0 100 18 9 9 0 000-18zM9.5 9a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01',
+    layout: 'M3 4h18v16H3zM3 9h18M9 9v11', fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', shadow: 'M4 4h12v12H4zM8 20h12V8', front: 'M8 8h12v12H8zM4 16V4h12', block: 'M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7z',
+    sizeUp: 'M4 18L9 6l5 12M5.7 14h6.6M18 6v6M15 9h6', calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4', erase: 'M7 21h12M5 15l9-9 5 5-6 6H8z', hr: 'M3 12h18', caption: 'M4 4h16v10H4zM7 18h10M9 21h6', anim: 'M4 12h3l3-8 4 16 3-8h3', next: 'M5 12h14M13 6l6 6-6 6', prev: 'M19 12H5M11 6l-6 6 6 6',
   };
   EZ.icon = (name, cls) => {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -70,31 +79,105 @@
     return s;
   };
   EZ.btn = (label, icon, onclick, cls = '') => EZ.h('button', { class: 'btn ' + cls, onclick }, icon ? EZ.icon(icon) : null, label);
-  // tombol ribbon
+  // ---------- tombol & bilah alat (ribbon) ----------
   EZ.rb = (label, icon, onclick, opts = {}) => {
-    const b = EZ.h('button', { class: 'rb' + (opts.sm ? ' sm' : '') + (opts.cls ? ' ' + opts.cls : ''), title: opts.title || label, onmousedown: (e) => e.preventDefault(), onclick });
-    if (opts.big) b.appendChild(EZ.h('span', { class: 'lbl-big' }, opts.big)); else if (icon) b.appendChild(EZ.icon(icon));
-    if (label) b.appendChild(EZ.h('span', null, label));
+    const b = EZ.h('button', { class: 'rb' + (opts.cls ? ' ' + opts.cls : ''), title: opts.title || label, onmousedown: (e) => e.preventDefault(), onclick });
+    b.appendChild(EZ.h('span', { class: 'ri' }, EZ.icon(icon || 'star')));
+    b.appendChild(EZ.h('span', { class: 'rl' }, label || opts.title || ''));
     return b;
   };
-  EZ.rgroup = (label, ...items) => EZ.h('div', { class: 'rgroup' }, EZ.h('div', { class: 'rrow' }, items), EZ.h('div', { class: 'gl' }, label));
-  EZ.rgroup2 = (label, rows) => EZ.h('div', { class: 'rgroup' }, rows.map((r) => EZ.h('div', { class: 'rrow' }, r)), EZ.h('div', { class: 'gl' }, label));
+  const flat = (items) => items.flat(Infinity).filter(Boolean);
+  EZ.rgroup = (label, ...items) => EZ.h('div', { class: 'rgroup', title: label }, EZ.h('div', { class: 'rrow' }, flat(items)), EZ.h('div', { class: 'gl' }, label));
+  EZ.rgroup2 = (label, rows) => EZ.rgroup(label, rows);
+  // <select> jadi tombol ikon (pilihan asli tetap dipakai, tampil sebagai daftar besar di HP)
+  const selValDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+  EZ.selTile = (sel, icon, fmt = (t) => t) => {
+    const lbl = EZ.h('span', { class: 'rl' });
+    const upd = () => { const o = sel.options[sel.selectedIndex]; lbl.textContent = o ? fmt(o.textContent.split(' — ')[0], o.value) : ''; };
+    if (!sel.__tile) {
+      Object.defineProperty(sel, 'value', { configurable: true, get() { return selValDesc.get.call(this); }, set(v) { selValDesc.set.call(this, v); if (this.__upd) this.__upd(); } });
+      sel.addEventListener('change', () => sel.__upd && sel.__upd());
+      sel.__tile = true;
+    }
+    sel.__upd = upd; sel.classList.add('rcover'); upd();
+    return EZ.h('label', { class: 'rb rb-sel', title: sel.title || '' }, EZ.h('span', { class: 'ri' }, EZ.icon(icon)), lbl, sel);
+  };
+  // <input type=color> jadi tombol ikon dengan garis warna
+  EZ.colorTile = (inp, label, icon) => {
+    const bar = EZ.h('i', { class: 'cbar' });
+    const upd = () => (bar.style.background = inp.value);
+    inp.addEventListener('input', upd); inp.addEventListener('change', upd); upd();
+    inp.classList.add('rcover');
+    return EZ.h('label', { class: 'rb rb-color', title: inp.title || label }, EZ.h('span', { class: 'ri' }, EZ.icon(icon), bar), EZ.h('span', { class: 'rl' }, label), inp);
+  };
+  // bilah alat dengan tab ber-ikon. tabs: [{ name, icon, build }]
+  EZ.ribbon = (tabs, start, after) => {
+    const rtabs = EZ.h('div', { class: 'rtabs' }), rbody = EZ.h('div', { class: 'rbody' });
+    const el = EZ.h('div', { class: 'ribbon' }, rtabs, EZ.h('div', { class: 'rbody-wrap' }, rbody));
+    let cur = start || tabs[0].name;
+    const R = { el, get tab() { return cur; } };
+    R.refresh = () => {
+      rtabs.innerHTML = '';
+      for (const t of tabs) rtabs.appendChild(EZ.h('button', { class: 'rtab' + (t.name === cur ? ' on' : ''), onmousedown: (e) => e.preventDefault(), onclick: () => { if (cur !== t.name) { cur = t.name; R.refresh(); rbody.scrollLeft = 0; } } }, EZ.icon(t.icon), EZ.h('span', null, t.name)));
+      const sl = rbody.scrollLeft; rbody.innerHTML = '';
+      rbody.append(...flat([tabs.find((t) => t.name === cur).build()]));
+      rbody.scrollLeft = sl;
+      if (after) after();
+    };
+    R.set = (name) => { cur = name; R.refresh(); };
+    return R;
+  };
+
+  // ---------- zoom dua jari (HP) + Ctrl/gulir (PC) ----------
+  // scroller: elemen yang di-scroll; get()/set(z) membaca & mengubah zoom konten
+  EZ.pinchZoom = function (scroller, { get, set, min = 0.3, max = 3 }) {
+    let st = null, raf = 0, pending = null;
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const mid = (t) => { const r = scroller.getBoundingClientRect(); return { x: (t[0].clientX + t[1].clientX) / 2 - r.left, y: (t[0].clientY + t[1].clientY) / 2 - r.top }; };
+    function zoomAt(z, m, base) {
+      z = Math.max(min, Math.min(max, z)); const z0 = get(); if (Math.abs(z - z0) < 0.001) return;
+      const b = base || { sx: scroller.scrollLeft, sy: scroller.scrollTop, z: z0, m };
+      const cx = (b.sx + b.m.x) / b.z, cy = (b.sy + b.m.y) / b.z;
+      set(z);
+      scroller.scrollLeft = cx * z - m.x; scroller.scrollTop = cy * z - m.y;
+    }
+    scroller.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) { pending = null; const m = mid(e.touches); st = { d: dist(e.touches), z: get(), sx: scroller.scrollLeft, sy: scroller.scrollTop, m }; }
+    }, { passive: true });
+    scroller.addEventListener('touchmove', (e) => {
+      if (!st || e.touches.length !== 2) return;
+      e.preventDefault();
+      pending = { z: st.z * (dist(e.touches) / st.d), m: mid(e.touches) };
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (pending && st) zoomAt(pending.z, pending.m, st); });
+    }, { passive: false });
+    const end = (e) => { if (e.touches.length < 2) { if (st && pending) zoomAt(pending.z, pending.m, st); st = null; pending = null; } };
+    scroller.addEventListener('touchend', end); scroller.addEventListener('touchcancel', end);
+    scroller.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey) return; e.preventDefault();
+      const r = scroller.getBoundingClientRect();
+      zoomAt(get() * Math.exp(-e.deltaY * 0.0025), { x: e.clientX - r.left, y: e.clientY - r.top });
+    }, { passive: false });
+    return { zoomAt };
+  };
 
   // ---------- toast ----------
+  const EMOJI = /[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B50\uFE0F]/gu;
+  EZ.noEmoji = (s) => (typeof s === 'string' ? s.replace(EMOJI, '').replace(/\s{2,}/g, ' ').trim() : s);
   EZ.toast = (msg, type = '', ms = 2600) => {
-    const t = EZ.h('div', { class: 'toast ' + type }, msg);
+    const ic = { ok: 'check', err: 'info' }[type] || 'info';
+    const t = EZ.h('div', { class: 'toast ' + type }, EZ.icon(ic), EZ.h('span', null, EZ.noEmoji(msg)));
     EZ.$('#toast-root').appendChild(t);
     setTimeout(() => t.remove(), ms);
   };
 
   // ---------- modal ----------
   const modalStack = [];
-  EZ.modal = function ({ title, body, buttons = [], wide = false, onClose, closable = true }) {
+  EZ.modal = function ({ title, icon, body, buttons = [], wide = false, onClose, closable = true }) {
     const bg = EZ.h('div', { class: 'modal-bg' });
     const m = EZ.h('div', { class: 'modal' + (wide ? ' wide' : '') });
     const close = () => { bg.remove(); const i = modalStack.indexOf(api); if (i >= 0) modalStack.splice(i, 1); onClose && onClose(); };
     const api = { close, el: m, closable };
-    m.appendChild(EZ.h('div', { class: 'modal-h' }, EZ.h('h3', null, title || ''), closable ? EZ.h('button', { class: 'iconbtn', onclick: close }, EZ.icon('close')) : null));
+    m.appendChild(EZ.h('div', { class: 'modal-h' }, icon ? EZ.h('span', { class: 'mh-ic' }, EZ.icon(icon)) : null, EZ.h('h3', null, EZ.noEmoji(title || '')), closable ? EZ.h('button', { class: 'iconbtn', onclick: close }, EZ.icon('close')) : null));
     const b = EZ.h('div', { class: 'modal-b' });
     if (typeof body === 'string') b.innerHTML = body; else if (body) b.appendChild(body);
     m.appendChild(b);
@@ -185,7 +268,7 @@
       const b64 = EZ.bytesToB64(bytes);
       try {
         const r = await FS.writeFile({ path: 'EZWOXELF/' + filename, data: b64, directory: 'DOCUMENTS', recursive: true });
-        EZ.modal({ title: 'File tersimpan ✅', body: EZ.h('div', null, EZ.h('p', null, 'Lokasi: Documents/EZWOXELF/' + filename), EZ.h('p', { class: 'small mut' }, 'Buka lewat aplikasi File Manager, atau bagikan sekarang.')), buttons: [{ text: 'Tutup' }, { text: 'Bagikan / Buka', cls: 'pri', icon: 'share', onClick: () => EZ.shareUri(r.uri, filename) }] });
+        EZ.modal({ title: 'File tersimpan', icon: 'check', body: EZ.h('div', null, EZ.h('p', null, 'Lokasi: Documents/EZWOXELF/' + filename), EZ.h('p', { class: 'small mut' }, 'Buka lewat aplikasi File Manager, atau bagikan sekarang.')), buttons: [{ text: 'Tutup' }, { text: 'Bagikan / Buka', cls: 'pri', icon: 'share', onClick: () => EZ.shareUri(r.uri, filename) }] });
         return true;
       } catch (e) {
         try {

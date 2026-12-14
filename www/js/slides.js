@@ -168,7 +168,11 @@
     const holder = h('div', { class: 'slide-holder' });
     const stageWrap = h('div', { class: 'sl-stage-wrap' }, holder);
     const notes = h('textarea', { placeholder: 'Catatan pembicara (tidak tampil saat presentasi)...', oninput: () => { slide().notes = notes.value; changed(); } });
-    let stage = null, scale = 1;
+    let stage = null, scale = 1, uz = 1;
+    const zoomLbl = h('span', null, '100%');
+    const setUz = (z) => { uz = Math.max(0.5, Math.min(4, z)); zoomLbl.textContent = Math.round(uz * 100) + '%'; fit(); };
+    EZ.pinchZoom(stageWrap, { get: () => uz, set: setUz, min: 0.5, max: 4 });
+    const zoomBox = h('div', { class: 'doc-zoom' }, h('button', { class: 'iconbtn', title: 'Perkecil', onclick: () => setUz(uz - 0.2) }, EZ.icon('zoomOut')), h('button', { class: 'zl', title: 'Pas layar', onclick: () => setUz(1) }, EZ.icon('fit'), zoomLbl), h('button', { class: 'iconbtn', title: 'Perbesar', onclick: () => setUz(uz + 0.2) }, EZ.icon('zoomIn')));
 
     // ---------- undo ----------
     let last = null;
@@ -186,7 +190,7 @@
     // ---------- render ----------
     function fit() {
       const w = stageWrap.clientWidth - 32, hh = stageWrap.clientHeight - 32; if (w <= 0 || hh <= 0) return;
-      scale = Math.min(w / SW, hh / SH);
+      scale = Math.min(w / SW, hh / SH) * uz;
       holder.style.width = SW * scale + 'px'; holder.style.height = SH * scale + 'px';
       if (stage) stage.style.transform = `scale(${scale})`;
     }
@@ -216,7 +220,7 @@
       if (editingId && editingId !== id) stopEdit();
       selId = id; stage.querySelectorAll('.el.sel').forEach((x) => x.classList.remove('sel'));
       if (id) { const d = stage.querySelector(`[data-id="${id}"]`); if (d) d.classList.add('sel'); }
-      refreshRibbon();
+      if (id && R.tab === 'Slide') R.set('Ubah'); else refreshRibbon();
     }
     function startEdit(id) {
       const e = elOf(id); if (!e || (e.t !== 'text' && !(e.t === 'shape'))) return;
@@ -470,32 +474,34 @@
     }
 
     // ---------- ribbon ----------
-    const fontSel = h('select', { class: 'rsel', onchange: (e) => setProp('font', e.target.value) }, EZ.FONTS.map((f) => h('option', { value: f.name }, f.name)));
-    const sizeSel = h('select', { class: 'rsel', style: { maxWidth: '90px' }, onchange: (e) => setProp('fs', +e.target.value) }, [14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 54, 64, 72, 96].map((s) => h('option', { value: s }, s + (s === 28 ? ' isi' : s === 54 ? ' judul' : ''))));
-    const tabs = {
-      'Beranda': () => {
+    const fontSel = h('select', { title: 'Jenis huruf', onchange: (e) => setProp('font', e.target.value) }, EZ.FONTS.map((f) => h('option', { value: f.name }, f.name)));
+    const sizeSel = h('select', { title: 'Ukuran huruf', onchange: (e) => setProp('fs', +e.target.value) }, [14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 54, 64, 72, 96].map((s) => h('option', { value: s }, s + (s === 28 ? ' — isi' : s === 54 ? ' — judul' : ''))));
+    const fontTile = EZ.selTile(fontSel, 'font'), sizeTile = EZ.selTile(sizeSel, 'size', (t) => 'Ukuran ' + t);
+    const R = EZ.ribbon([
+      { name: 'Slide', icon: 'slide', build: () => [
+        rgroup('Slide', rb('Slide Baru', 'plus', addSlide), rb('Duplikat', 'copy', dupSlide), rb('Hapus', 'trash', delSlide), rb('Naik', 'up', () => moveSlide(-1)), rb('Turun', 'down', () => moveSlide(1))),
+        rgroup('Sisipkan', rb('Teks', 'text', () => addEl({ id: tid(), t: 'text', x: 280, y: 220, w: 400, h: 90, html: 'Ketik teks di sini', fs: 32, color: themeNow().t, font: themeNow().f, align: 'center' })), rb('Gambar', 'image', addImage), rb('Bentuk', 'shape', addShape), rb('Tombol Pindah', 'next', addNavBtn, { title: 'Tombol navigasi slide' })),
+        rgroup('Urungkan', rb('Batal', 'undo', doUndo), rb('Ulangi', 'redo', doRedo)),
+        rgroup('Tayang', rb('Tayangkan', 'play', () => present(0), { cls: 'go' })),
+      ] },
+      { name: 'Ubah', icon: 'pen', build: () => {
         const e = elOf(selId);
-        if (e) { fontSel.value = e.font || 'Poppins'; sizeSel.value = e.fs || 20; }
+        if (!e) return [h('div', { class: 'rhint' }, EZ.icon('hand'), h('span', null, 'Ketuk teks / gambar di slide untuk memilihnya. Ketuk 2x untuk mengetik.'))];
+        fontSel.value = e.font || 'Poppins'; sizeSel.value = e.fs || 20;
+        const cIn = h('input', { type: 'color', title: 'Warna teks', value: EZ.rgbToHex(e.color) || '#000000', onchange: (ev) => setProp('color', ev.target.value) });
+        const fIn = (e.t === 'shape' || e.t === 'btn') ? h('input', { type: 'color', title: 'Warna isi', value: EZ.rgbToHex(e.bgc) || '#2563eb', onchange: (ev) => setProp('bgc', ev.target.value) }) : null;
         return [
-          rgroup('Slide', rb('+ Slide', 'plus', addSlide), rb('Duplikat', 'copy', dupSlide), rb('Hapus', 'trash', delSlide), rb('Naik', 'up', () => moveSlide(-1)), rb('Turun', 'down', () => moveSlide(1))),
-          rgroup('Sisipkan', rb('Teks', 'text', () => addEl({ id: tid(), t: 'text', x: 280, y: 220, w: 400, h: 90, html: 'Ketik teks di sini', fs: 32, color: themeNow().t, font: themeNow().f, align: 'center' })), rb('Gambar', 'image', addImage), rb('Bentuk', 'shape', addShape), rb('Tombol Navigasi', 'next', addNavBtn)),
-          e ? EZ.rgroup2('Elemen terpilih', [[fontSel, sizeSel, h('input', { type: 'color', class: 'rcolor', title: 'Warna teks', value: EZ.rgbToHex(e.color) || '#000000', onchange: (ev) => setProp('color', ev.target.value) }), (e.t === 'shape' || e.t === 'btn') ? h('input', { type: 'color', class: 'rcolor', title: 'Warna isi', value: EZ.rgbToHex(e.bgc) || '#2563eb', onchange: (ev) => setProp('bgc', ev.target.value) }) : null].filter(Boolean),
-            [rb('', 'bold', () => setProp('bold', !e.bold), { sm: true }), rb('', 'italic', () => setProp('italic', !e.italic), { sm: true }), rb('', 'alL', () => setProp('align', 'left'), { sm: true }), rb('', 'alC', () => setProp('align', 'center'), { sm: true }), rb('', 'alR', () => setProp('align', 'right'), { sm: true }), rb('Bayangan', 'magic', () => setProp('shadow', !e.shadow), { sm: true }), e.t === 'btn' ? rb('Ubah', 'link', editBtnLabel, { sm: true }) : null, rb('Depan', 'up', () => zOrder(true), { sm: true }), rb('Belakang', 'down', () => zOrder(false), { sm: true }), rb('', 'trash', delEl, { sm: true, title: 'Hapus elemen' })].filter(Boolean)]) : h('div', { class: 'rgroup' }, h('div', { class: 'small mut', style: { padding: '8px', maxWidth: '220px', whiteSpace: 'normal' } }, 'Ketuk elemen untuk memilih & menggeser. Ketuk 2x untuk mengetik.')),
-          rgroup('Gerak', rb('Animasi', 'anim', animPicker), rb('Transisi', 'magic', transPicker)),
-          rgroup('Tayang', rb('Tayangkan', 'play', () => present(0)), rb('Dari Sini', 'play', () => present(cur))),
+          rgroup('Huruf', fontTile, sizeTile, EZ.colorTile(cIn, 'Warna', 'color'), fIn ? EZ.colorTile(fIn, 'Warna Isi', 'palette') : null, rb('Tebal', 'bold', () => setProp('bold', !e.bold), { cls: e.bold ? 'on' : '' }), rb('Miring', 'italic', () => setProp('italic', !e.italic), { cls: e.italic ? 'on' : '' })),
+          rgroup('Rata', rb('Kiri', 'alL', () => setProp('align', 'left')), rb('Tengah', 'alC', () => setProp('align', 'center')), rb('Kanan', 'alR', () => setProp('align', 'right'))),
+          rgroup('Lainnya', rb('Bayangan', 'shadow', () => setProp('shadow', !e.shadow), { cls: e.shadow ? 'on' : '' }), e.t === 'btn' ? rb('Ubah Tombol', 'link', editBtnLabel) : null, rb('Ke Depan', 'front', () => zOrder(true)), rb('Ke Belakang', 'down', () => zOrder(false)), rb('Animasi', 'anim', animPicker), rb('Hapus', 'trash', delEl, { title: 'Hapus elemen' })),
         ];
-      },
-      'Desain': () => [rgroup('Tampilan', rb('Tema', 'star', themePicker), rb('Latar', 'bg', bgPicker), rb('Transisi', 'magic', transPicker), rb('Animasi', 'anim', animPicker))],
-      'File': () => [rgroup('Simpan', rb('Simpan', 'save', () => ctx.save()), rb('PowerPoint', 'slide', exportPptx), rb('PDF', 'pdf', exportPdf)), rgroup('Tayang', rb('Tayangkan', 'play', () => present(0)))],
-    };
-    let curTab = 'Beranda';
-    const rtabs = h('div', { class: 'rtabs' }), rbody = h('div', { class: 'rbody' });
-    function refreshRibbon() {
-      rtabs.innerHTML = ''; for (const t of Object.keys(tabs)) rtabs.appendChild(h('button', { class: 'rtab' + (t === curTab ? ' on' : ''), onclick: () => { curTab = t; refreshRibbon(); } }, t));
-      rbody.innerHTML = ''; rbody.append(...tabs[curTab]());
-    }
+      } },
+      { name: 'Desain', icon: 'palette', build: () => [rgroup('Tampilan', rb('Tema', 'sparkle', themePicker), rb('Latar', 'bg', bgPicker), rb('Transisi', 'magic', transPicker), rb('Animasi', 'anim', animPicker))] },
+      { name: 'Simpan', icon: 'save', build: () => [rgroup('Simpan', rb('Simpan', 'save', () => ctx.save()), rb('PowerPoint', 'slide', exportPptx, { title: 'Simpan sebagai PowerPoint (.pptx)' }), rb('PDF', 'pdf', exportPdf)), rgroup('Tayang', rb('Tayangkan', 'play', () => present(0)), rb('Dari Slide Ini', 'play', () => present(cur)))] },
+    ], 'Slide');
+    const refreshRibbon = R.refresh;
 
-    E.el = h('div', { class: 'editor' }, h('div', { class: 'ribbon' }, rtabs, rbody), h('div', { class: 'sl-main' }, thumbs, h('div', { style: { flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 } }, stageWrap, h('div', { class: 'sl-notes hide-m' }, notes))));
+    E.el = h('div', { class: 'editor' }, R.el, h('div', { class: 'sl-main' }, thumbs, h('div', { style: { flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0, position: 'relative' } }, stageWrap, zoomBox, h('div', { class: 'sl-notes hide-m' }, notes))));
     const ro = new ResizeObserver(() => fit());
     E.init = () => { ro.observe(stageWrap); fit(); renderAll(); last = snap(); };
     E.destroy = () => { document.removeEventListener('keydown', onKey); ro.disconnect(); };

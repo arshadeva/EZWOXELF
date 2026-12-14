@@ -46,7 +46,12 @@
     const selInfo = h('span', { class: 'selinfo' });
     const bar = h('div', { class: 'sheet-bar' }, addrBox, h('span', { class: 'fx' }, 'fx'), fbar, h('span', { class: 'hide-m' }, selInfo));
     const table = h('table', { class: 'grid' });
-    const wrap = h('div', { class: 'grid-wrap' }, table);
+    const zoomer = h('div', { class: 'grid-zoom' }, table);
+    const wrap = h('div', { class: 'grid-wrap' }, zoomer);
+    let zoom = 1; const zoomLbl = h('span', null, '100%');
+    const setZoom = (z) => { zoom = Math.max(0.4, Math.min(3, z)); zoomer.style.zoom = zoom; zoomLbl.textContent = Math.round(zoom * 100) + '%'; };
+    EZ.pinchZoom(wrap, { get: () => zoom, set: setZoom, min: 0.4, max: 3 });
+    const zoomBox = h('div', { class: 'doc-zoom' }, h('button', { class: 'iconbtn', title: 'Perkecil', onclick: () => setZoom(zoom - 0.15) }, EZ.icon('zoomOut')), h('button', { class: 'zl', title: 'Normal', onclick: () => setZoom(1) }, EZ.icon('fit'), zoomLbl), h('button', { class: 'iconbtn', title: 'Perbesar', onclick: () => setZoom(zoom + 0.15) }, EZ.icon('zoomIn')));
     const tabsBar = h('div', { class: 'sheet-tabs' });
     let tds = []; // tds[r][c]
 
@@ -150,7 +155,7 @@
       const inp = h('input', { class: 'cell-editor' });
       inp.value = initial != null ? initial : String(raw(A.c, A.r) ?? '');
       const pos = () => { Object.assign(inp.style, { left: td.offsetLeft + 'px', top: td.offsetTop + 'px', width: Math.max(td.offsetWidth, 140) + 'px', height: td.offsetHeight + 'px' }); };
-      pos(); wrap.appendChild(inp); editing = { inp, c: A.c, r: A.r };
+      pos(); zoomer.appendChild(inp); editing = { inp, c: A.c, r: A.r };
       inp.focus(); if (initial == null) inp.select(); else inp.setSelectionRange(inp.value.length, inp.value.length);
       inp.addEventListener('input', () => (fbar.value = inp.value));
       inp.addEventListener('keydown', (e) => {
@@ -248,15 +253,15 @@
 
     // ---------- RUMUS 1-KLIK ----------
     const OPS = {
-      sum: { label: 'Jumlahkan', sym: '+', desc: 'menjumlahkan', fn: (rg) => `=SUM(${rg})` },
-      mul: { label: 'Kalikan', sym: '×', desc: 'mengalikan', fn: (rg) => `=PRODUCT(${rg})` },
-      sub: { label: 'Kurangi', sym: '−', desc: 'mengurangi', fn: (rg, list) => '=' + list.join('-') },
-      div: { label: 'Bagi', sym: '÷', desc: 'membagi', fn: (rg, list) => '=' + list.join('/') },
-      avg: { label: 'Rata-rata', sym: 'x̄', desc: 'rata-rata', fn: (rg) => `=AVERAGE(${rg})` },
-      max: { label: 'Terbesar', sym: '▲', desc: 'nilai terbesar', fn: (rg) => `=MAX(${rg})` },
-      min: { label: 'Terkecil', sym: '▼', desc: 'nilai terkecil', fn: (rg) => `=MIN(${rg})` },
-      cnt: { label: 'Hitung Data', sym: '#', desc: 'banyak data', fn: (rg) => `=COUNTA(${rg})` },
-      pct: { label: 'Persen', sym: '%', desc: 'A × B%', fn: (rg, list) => (list.length >= 2 ? `=${list[0]}*${list[1]}/100` : `=${list[0]}/100`) },
+      sum: { ic: 'plus', label: 'Jumlahkan', sym: '+', desc: 'menjumlahkan', fn: (rg) => `=SUM(${rg})` },
+      mul: { ic: 'times', label: 'Kalikan', sym: '×', desc: 'mengalikan', fn: (rg) => `=PRODUCT(${rg})` },
+      sub: { ic: 'minus', label: 'Kurangi', sym: '−', desc: 'mengurangi', fn: (rg, list) => '=' + list.join('-') },
+      div: { ic: 'divide', label: 'Bagi', sym: '÷', desc: 'membagi', fn: (rg, list) => '=' + list.join('/') },
+      avg: { ic: 'avg', label: 'Rata-rata', sym: 'x̄', desc: 'rata-rata', fn: (rg) => `=AVERAGE(${rg})` },
+      max: { ic: 'max', label: 'Terbesar', sym: '▲', desc: 'nilai terbesar', fn: (rg) => `=MAX(${rg})` },
+      min: { ic: 'min', label: 'Terkecil', sym: '▼', desc: 'nilai terkecil', fn: (rg) => `=MIN(${rg})` },
+      cnt: { ic: 'hash', label: 'Hitung Data', sym: '#', desc: 'banyak data', fn: (rg) => `=COUNTA(${rg})` },
+      pct: { ic: 'percent', label: 'Persen', sym: '%', desc: 'A × B%', fn: (rg, list) => (list.length >= 2 ? `=${list[0]}*${list[1]}/100` : `=${list[0]}/100`) },
     };
     async function quick(op) {
       if (editing) commitEdit();
@@ -400,33 +405,34 @@
     async function renameSheet(i) { const v = await EZ.form('Ganti nama lembar', [{ key: 'n', label: 'Nama', value: data.sheets[i].name }]); if (v && v.n) { data.sheets[i].name = v.n.slice(0, 30); renderTabs(); changed(); } }
 
     // ---------- ribbon ----------
-    const blockBtn = rb('Mode Blok', 'copy', () => { blockMode = !blockMode; lastTapCell = null; blockBtn.classList.toggle('on', blockMode); wrap.style.touchAction = blockMode ? 'none' : ''; EZ.toast(blockMode ? 'Mode Blok AKTIF: ketuk/geser sel untuk memblok' : 'Mode Blok mati'); }, { title: 'Untuk HP: aktifkan lalu ketuk/geser untuk memblok sel' });
-    const q = (op) => { const O = OPS[op]; const b = rb(O.label, null, () => quick(op), { title: 'Blok sel → tekan → hasil muncul di kotak sebelahnya' }); b.prepend(h('b', null, O.sym)); return b; };
-    const tabs = {
-      'Rumus Cepat': () => [
+    const blockBtn = rb('Mode Blok', 'block', () => { blockMode = !blockMode; lastTapCell = null; blockBtn.classList.toggle('on', blockMode); wrap.style.touchAction = blockMode ? 'none' : ''; EZ.toast(blockMode ? 'Mode Blok AKTIF: ketuk/geser sel untuk memblok' : 'Mode Blok mati'); }, { title: 'Untuk HP: aktifkan lalu ketuk/geser untuk memblok sel' });
+    const q = (op) => rb(OPS[op].label, OPS[op].ic, () => quick(op), { cls: 'q', title: 'Blok angka → tekan → hasil muncul di kotak sebelahnya' });
+    const fcIn = h('input', { type: 'color', value: '#000000', title: 'Warna huruf', onchange: (e) => setSelStyle('fc', e.target.value) });
+    const bgIn = h('input', { type: 'color', value: '#fef08a', title: 'Warna isi sel', onchange: (e) => setSelStyle('bg', e.target.value) });
+    const fmtTile = EZ.selTile(fmtSel, 'hash');
+    const R = EZ.ribbon([
+      { name: 'Hitung', icon: 'fx', build: () => [
         rgroup('Blok', blockBtn),
-        h('div', { class: 'rgroup quick' }, h('div', { class: 'rrow' }, q('sum'), q('mul'), q('sub'), q('div'), q('avg'), q('max'), q('min'), q('cnt'), q('pct')), h('div', { class: 'gl' }, 'Blok angka → tekan tombol → hasil langsung muncul')),
-        rgroup('Otomatis', rb('Total Kolom', 'fx', autoTotal, { title: 'Jumlah setiap kolom di baris bawahnya' }), rb('Isi ke Bawah', 'down', fillDown, { title: 'Salin rumus/isi sel paling atas ke bawah' }), rb('Isi ke Kanan', 'next', fillRight), rb('No. Urut', 'ol', autoNumber), rb('Rumus Lain', 'fx', moreFormulas)),
-        rgroup('Lainnya', rb('Grafik', 'chart', chart), rb('Urut A→Z', 'sort', () => sortSel(true)), rb('Urut Z→A', 'sort', () => sortSel(false))),
-      ],
-      'Beranda': () => [
+        rgroup('Blok angka → tekan → hasil langsung muncul', q('sum'), q('mul'), q('sub'), q('div'), q('avg'), q('max'), q('min'), q('cnt'), q('pct')),
+        rgroup('Otomatis', rb('Total Kolom', 'sparkle', autoTotal, { title: 'Jumlah setiap kolom di baris bawahnya' }), rb('Isi ke Bawah', 'down', fillDown, { title: 'Salin rumus/isi sel paling atas ke bawah' }), rb('Isi ke Kanan', 'next', fillRight), rb('No. Urut', 'ol', autoNumber), rb('Rumus Lain', 'fx', moreFormulas)),
+      ] },
+      { name: 'Tabel', icon: 'table', build: () => [
         rgroup('Urungkan', rb('Batal', 'undo', doUndo), rb('Ulangi', 'redo', doRedo)),
-        EZ.rgroup2('Huruf', [[rb('', 'bold', () => toggleStyle('b'), { sm: true }), rb('', 'italic', () => toggleStyle('i'), { sm: true }), rb('', 'underline', () => toggleStyle('u'), { sm: true }), h('input', { type: 'color', class: 'rcolor', title: 'Warna huruf', onchange: (e) => setSelStyle('fc', e.target.value) }), h('input', { type: 'color', class: 'rcolor', value: '#fef08a', title: 'Warna isi sel', onchange: (e) => setSelStyle('bg', e.target.value) })], [rb('', 'alL', () => setSelStyle('al', 'left'), { sm: true }), rb('', 'alC', () => setSelStyle('al', 'center'), { sm: true }), rb('', 'alR', () => setSelStyle('al', 'right'), { sm: true }), rb('Garis', 'table', () => toggleStyle('bd'), { sm: true, title: 'Garis tepi sel' }), rb('Hapus', 'format', () => { pushUndo(); forSel((c, r) => { const x = sh.cells[F.addr(c, r)]; if (x) delete x.s; }); recalc(); paintSel(); changed(); }, { sm: true, title: 'Hapus format' })]]),
-        EZ.rgroup2('Format Angka', [[fmtSel], [rb('Rp', null, () => setSelStyle('fmt', 'rp'), { sm: true }), rb('1.000', null, () => setSelStyle('fmt', 'num'), { sm: true }), rb('%', null, () => setSelStyle('fmt', 'pct'), { sm: true })]]),
-        rgroup('Baris & Kolom', rb('+ Baris', 'rowAdd', () => insertRow(true)), rb('+ Kolom', 'colAdd', () => insertCol(true)), rb('− Baris', 'trash', delRow), rb('− Kolom', 'trash', delCol), rb('Kosongkan', 'format', clearSel)),
-        rgroup('Tabel', rb('Judul Tabel', 'star', () => { pushUndo(); const { c1, c2, r1 } = norm(); for (let c = c1; c <= c2; c++) { setStyle(c, r1, 'b', true); setStyle(c, r1, 'bg', '#166534'); setStyle(c, r1, 'fc', '#ffffff'); setStyle(c, r1, 'al', 'center'); } forSel((c, r) => setStyle(c, r, 'bd', true)); recalc(); paintSel(); changed(); }, { title: 'Baris pertama yang diblok jadi judul tabel berwarna + garis' })),
-      ],
-      'File': () => [
-        rgroup('Simpan', rb('Simpan', 'save', () => ctx.save()), rb('Excel (.xlsx)', 'sheet', exportXlsx), rb('CSV', 'file', exportCsv), rb('PDF', 'pdf', exportPdf)),
+        rgroup('Huruf', rb('Tebal', 'bold', () => toggleStyle('b')), rb('Miring', 'italic', () => toggleStyle('i')), rb('Garis Bawah', 'underline', () => toggleStyle('u')), EZ.colorTile(fcIn, 'Warna Huruf', 'color'), EZ.colorTile(bgIn, 'Warna Sel', 'palette')),
+        rgroup('Rata', rb('Kiri', 'alL', () => setSelStyle('al', 'left')), rb('Tengah', 'alC', () => setSelStyle('al', 'center')), rb('Kanan', 'alR', () => setSelStyle('al', 'right'))),
+        rgroup('Bingkai', rb('Garis Tepi', 'table', () => toggleStyle('bd'), { title: 'Garis tepi sel' }), rb('Judul Tabel', 'star', () => { pushUndo(); const { c1, c2, r1 } = norm(); for (let c = c1; c <= c2; c++) { setStyle(c, r1, 'b', true); setStyle(c, r1, 'bg', '#166534'); setStyle(c, r1, 'fc', '#ffffff'); setStyle(c, r1, 'al', 'center'); } forSel((c, r) => setStyle(c, r, 'bd', true)); recalc(); paintSel(); changed(); }, { title: 'Baris pertama yang diblok jadi judul tabel berwarna + garis' }), rb('Hapus Format', 'erase', () => { pushUndo(); forSel((c, r) => { const x = sh.cells[F.addr(c, r)]; if (x) delete x.s; }); recalc(); paintSel(); changed(); })),
+        rgroup('Angka', fmtTile, rb('Rupiah', 'tag', () => setSelStyle('fmt', 'rp')), rb('Ribuan', 'hash', () => setSelStyle('fmt', 'num')), rb('Persen', 'percent', () => setSelStyle('fmt', 'pct'))),
+        rgroup('Baris & Kolom', rb('+ Baris', 'rowAdd', () => insertRow(true)), rb('+ Kolom', 'colAdd', () => insertCol(true)), rb('− Baris', 'minus', delRow), rb('− Kolom', 'minus', delCol), rb('Kosongkan', 'trash', clearSel)),
+      ] },
+      { name: 'Data', icon: 'chart', build: () => [
+        rgroup('Data', rb('Grafik', 'chart', chart), rb('Urut A→Z', 'sort', () => sortSel(true)), rb('Urut Z→A', 'sort', () => sortSel(false))),
+      ] },
+      { name: 'Simpan', icon: 'save', build: () => [
+        rgroup('Simpan', rb('Simpan', 'save', () => ctx.save()), rb('Excel', 'sheet', exportXlsx, { title: 'Simpan sebagai Excel (.xlsx)' }), rb('CSV', 'file', exportCsv), rb('PDF', 'pdf', exportPdf)),
         rgroup('Buka', rb('Buka Excel/CSV', 'upload', () => importFile())),
-      ],
-    };
-    let curTab = 'Rumus Cepat';
-    const rtabs = h('div', { class: 'rtabs' }), rbody = h('div', { class: 'rbody' });
-    function refreshRibbon() {
-      rtabs.innerHTML = ''; for (const t of Object.keys(tabs)) rtabs.appendChild(h('button', { class: 'rtab' + (t === curTab ? ' on' : ''), onclick: () => { curTab = t; refreshRibbon(); } }, t));
-      rbody.innerHTML = ''; rbody.append(...tabs[curTab]()); blockBtn.classList.toggle('on', blockMode);
-    }
+      ] },
+    ], 'Hitung', () => blockBtn.classList.toggle('on', blockMode));
+    const refreshRibbon = R.refresh;
 
     // ---------- impor / ekspor ----------
     function toWorkbook() {
@@ -476,7 +482,7 @@
     }
     E.importFile = importFile;
 
-    E.el = h('div', { class: 'editor' }, h('div', { class: 'ribbon' }, rtabs, rbody), bar, wrap, tabsBar);
+    E.el = h('div', { class: 'editor' }, R.el, bar, h('div', { class: 'grid-area' }, wrap, zoomBox), tabsBar);
     E.init = () => { build(); renderTabs(); last = snap(); select(0, 0); wrap.focus({ preventScroll: true }); if (isTouch) EZ.toast('Tips: ketuk 2x untuk mengetik. Pakai "Mode Blok" untuk memblok sel.', '', 4500); };
     E.destroy = () => {};
     refreshRibbon();

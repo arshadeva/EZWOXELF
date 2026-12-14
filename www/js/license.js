@@ -133,7 +133,7 @@
     const go = () => {
       const r = activate(inp.value);
       if (!r.ok) { EZ.toast(r.msg, 'err', 4500); inp.focus(); return; }
-      EZ.modal({ title: 'Token aktif 🎉', body: h('div', null, h('p', null, 'Paket: ', h('b', null, r.lic.label)), h('p', null, 'Aktif sampai: ', h('b', null, EZ.fmtDate(r.lic.exp))), h('p', { class: 'small mut' }, 'Waktu berjalan sejak token dimasukkan. Saat habis, aplikasi otomatis keluar.')), buttons: [{ text: 'Mulai pakai', cls: 'pri' }] });
+      EZ.modal({ title: 'Token aktif', icon: 'check', body: h('div', null, h('p', null, 'Paket: ', h('b', null, r.lic.label)), h('p', null, 'Aktif sampai: ', h('b', null, EZ.fmtDate(r.lic.exp))), h('p', { class: 'small mut' }, 'Waktu berjalan sejak token dimasukkan. Saat habis, aplikasi otomatis keluar.')), buttons: [{ text: 'Mulai pakai', cls: 'pri' }] });
       onDone('pro');
     };
     inp.addEventListener('keydown', (e) => e.key === 'Enter' && go());
@@ -160,7 +160,7 @@
     const grid = h('div', { class: 'plans' });
     for (const p of PLANS) {
       grid.appendChild(h('div', { class: 'plan' + (p.best ? ' best' : '') },
-        p.best ? h('div', { class: 'badge' }, '⭐ PALING HEMAT') : null,
+        p.best ? h('div', { class: 'badge' }, icon('crown'), 'PALING HEMAT') : null,
         h('h4', null, p.name),
         h('div', { class: 'price' }, EZ.rupiah(p.price)),
         h('div', { class: 'per' }, p.per),
@@ -201,7 +201,7 @@
 
   L.needPro = function (what) {
     EZ.modal({
-      title: 'Fitur khusus pengguna token 🔒',
+      title: 'Fitur khusus pengguna token', icon: 'lock',
       body: h('div', null, h('p', null, 'Mode demo tidak bisa ' + (what || 'menyimpan') + '.'), h('p', { class: 'mut small' }, 'Aktifkan token untuk menyimpan ke Word, PDF, Excel, PowerPoint dan memakai semua fitur. Mulai dari ' + EZ.rupiah(10000) + ' / minggu.')),
       buttons: [{ text: 'Nanti' }, { text: 'Masukkan Token', icon: 'key', onClick: () => L.onLogout && L.onLogout(null) }, { text: 'Lihat Harga', cls: 'acc', icon: 'tag', onClick: () => L.showPricing() }],
     });

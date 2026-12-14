@@ -39,7 +39,7 @@
     const home = h('div', { class: 'home' }); const w = h('div', { class: 'wrap' }); home.appendChild(w); root.appendChild(home);
 
     const hour = new Date().getHours();
-    w.append(h('div', { class: 'hello' }, (hour < 11 ? 'Selamat pagi' : hour < 15 ? 'Selamat siang' : hour < 18 ? 'Selamat sore' : 'Selamat malam') + ' 👋'), h('div', { class: 'mut' }, 'Mau buat apa hari ini? Pilih di bawah, semuanya tinggal pencet.'));
+    w.append(h('div', { class: 'hello' }, icon('hand'), h('span', null, hour < 11 ? 'Selamat pagi' : hour < 15 ? 'Selamat siang' : hour < 18 ? 'Selamat sore' : 'Selamat malam')), h('div', { class: 'mut' }, 'Mau buat apa hari ini? Pilih di bawah, semuanya tinggal pencet.'));
     const card = (cls, ic, title, sub, fn) => h('button', { class: 'appcard ' + cls, onclick: fn }, h('div', { class: 'ic' }, icon(ic)), h('b', null, title), h('span', null, sub));
     w.appendChild(h('div', { class: 'apps' },
       card('doc', 'doc', 'Dokumen', 'Laporan, surat, makalah (Word)', () => A.openNew('doc')),
@@ -50,8 +50,8 @@
 
     // file saya
     const filesBox = h('div', { class: 'files' });
-    w.append(h('div', { class: 'sec-title' }, h('h2', null, 'File Saya')), filesBox);
-    if (L.isDemo()) filesBox.appendChild(h('div', { class: 'empty', style: { gridColumn: '1/-1' } }, '🔒 Mode demo tidak menyimpan file. Aktifkan token untuk menyimpan otomatis.'));
+    w.append(h('div', { class: 'sec-title' }, h('h2', null, icon('folder'), 'File Saya')), filesBox);
+    if (L.isDemo()) filesBox.appendChild(h('div', { class: 'empty', style: { gridColumn: '1/-1' } }, 'Mode demo tidak menyimpan file. Aktifkan token untuk menyimpan otomatis.'));
     else EZ.store.list().then((list) => {
       if (!list.length) { filesBox.appendChild(h('div', { class: 'empty', style: { gridColumn: '1/-1' } }, 'Belum ada file. Buat baru atau pilih template di bawah.')); return; }
       for (const f of list.slice(0, 30)) {
@@ -64,7 +64,8 @@
     // template
     const list = EZ.Templates.list();
     const grid = h('div', { class: 'tgrid' });
-    const search = h('input', { class: 'search', placeholder: '🔍 Cari template: PKL TKJ, skripsi, laba rugi, surat lamaran...', value: tplQuery });
+    const search = h('input', { placeholder: 'Cari: PKL TKJ, skripsi, laba rugi, surat...', value: tplQuery });
+    const searchBox = h('label', { class: 'search' }, icon('search'), search);
     const cats = h('div', { class: 'cats' });
     const more = h('button', { class: 'btn more', onclick: () => { tplShown += 48; renderGrid(); } }, 'Tampilkan lebih banyak');
     const count = h('span', { class: 'mut small' });
@@ -80,7 +81,7 @@
       more.style.display = f.length > tplShown ? '' : 'none';
     }
     search.addEventListener('input', EZ.debounce(() => { tplQuery = search.value; tplShown = 48; renderGrid(); }, 200));
-    w.append(h('div', { class: 'sec-title' }, h('h2', null, 'Template Siap Pakai ', count), search), cats, grid, more);
+    w.append(h('div', { class: 'sec-title' }, h('h2', null, icon('sparkle'), 'Template Siap Pakai ', count), searchBox), cats, grid, more);
     renderCats(); renderGrid();
     w.appendChild(h('p', { class: 'small mut', style: { textAlign: 'center', marginTop: '30px' } }, 'EZWOXELF v' + EZ.VERSION + ' • Semua template adalah kerangka asli yang tinggal diisi.'));
   };
@@ -97,10 +98,11 @@
   }
   function tutorial() {
     EZ.modal({ title: 'Cara Pakai EZWOXELF', wide: true, body: h('div', null,
-      h('h4', null, '📄 Dokumen (seperti Word)'), h('ul', null, h('li', null, 'Klik di teks, lalu tekan tombol H1 (Judul/BAB), 1.1 (Sub Judul), atau 1.1.1 (Sub-sub Judul). Nomor muncul otomatis.'), h('li', null, 'Tekan "Daftar Isi" → daftar isi lengkap dengan nomor halaman langsung jadi dan selalu ter-update.'), h('li', null, 'Tab Halaman → Footer: isi sekali, muncul otomatis di semua halaman + nomor halaman.'), h('li', null, 'Tambah / hapus halaman kosong cukup sekali tekan. Halaman baru dibuat otomatis saat penuh.'), h('li', null, 'Tombol "Gaya Laporan" = Times New Roman 12, spasi 1,5, margin 4-4-3-3 dalam 1 klik.'), h('li', null, 'File → Word (.docx) atau PDF.')),
-      h('h4', null, '📊 Lembar Hitung (seperti Excel)'), h('ul', null, h('li', null, 'Blok angka (di HP: tekan "Mode Blok" dulu), lalu tekan tombol + × − ÷. Hasil langsung muncul di kotak sebelahnya.'), h('li', null, 'Blok banyak baris & kolom → hasil dihitung per baris.'), h('li', null, '"Total Kolom" menjumlah semua kolom sekaligus. "Rumus Lain" berisi rumus lengkap dengan contoh.')),
-      h('h4', null, '🎞 Presentasi (seperti PowerPoint)'), h('ul', null, h('li', null, 'Ketuk elemen untuk pilih & geser, ketuk 2x untuk mengetik.'), h('li', null, 'Desain → Latar / Tema, ganti dalam 1 klik. Transisi & Animasi punya puluhan efek keren.'), h('li', null, '"Tombol Navigasi" membuat tombol pindah slide yang bisa diketuk saat presentasi.')),
-      h('h4', null, '📕 PDF'), h('ul', null, h('li', null, 'Tulis di Dokumen lalu simpan PDF, gabung PDF, gambar ke PDF, ambil halaman, PDF ke dokumen.'))), buttons: [{ text: 'Mengerti', cls: 'pri' }] });
+      h('h4', null, icon('doc'), 'Dokumen (seperti Word)'), h('ul', null, h('li', null, 'Klik di teks, lalu tekan tombol H1 (Judul/BAB), 1.1 (Sub Judul), atau 1.1.1 (Sub-sub Judul). Nomor muncul otomatis.'), h('li', null, 'Tekan "Daftar Isi" → daftar isi lengkap dengan nomor halaman langsung jadi dan selalu ter-update.'), h('li', null, 'Tab Halaman → Footer: isi sekali, muncul otomatis di semua halaman + nomor halaman.'), h('li', null, 'Tambah / hapus halaman kosong cukup sekali tekan. Halaman baru dibuat otomatis saat penuh.'), h('li', null, 'Tombol "Gaya Laporan" = Times New Roman 12, spasi 1,5, margin 4-4-3-3 dalam 1 klik.'), h('li', null, 'File → Word (.docx) atau PDF.')),
+      h('h4', null, icon('sheet'), 'Lembar Hitung (seperti Excel)'), h('ul', null, h('li', null, 'Blok angka (di HP: tekan "Mode Blok" dulu), lalu tekan tombol + × − ÷. Hasil langsung muncul di kotak sebelahnya.'), h('li', null, 'Blok banyak baris & kolom → hasil dihitung per baris.'), h('li', null, '"Total Kolom" menjumlah semua kolom sekaligus. "Rumus Lain" berisi rumus lengkap dengan contoh.')),
+      h('h4', null, icon('slide'), 'Presentasi (seperti PowerPoint)'), h('ul', null, h('li', null, 'Ketuk elemen untuk pilih & geser, ketuk 2x untuk mengetik.'), h('li', null, 'Desain → Latar / Tema, ganti dalam 1 klik. Transisi & Animasi punya puluhan efek keren.'), h('li', null, '"Tombol Navigasi" membuat tombol pindah slide yang bisa diketuk saat presentasi.')),
+      h('h4', null, icon('zoomIn'), 'Perbesar / Perkecil'), h('ul', null, h('li', null, 'Cubit layar dengan 2 jari untuk memperbesar atau memperkecil dokumen, tabel, dan slide.'), h('li', null, 'Atau tekan tombol + / − di pojok kanan bawah. Di PC: Ctrl + gulir mouse.')),
+      h('h4', null, icon('pdf'), 'PDF'), h('ul', null, h('li', null, 'Tulis di Dokumen lalu simpan PDF, gabung PDF, gambar ke PDF, ambil halaman, PDF ke dokumen.'))), buttons: [{ text: 'Mengerti', cls: 'pri' }] });
   }
 
   // ---------------- BINGKAI EDITOR ----------------
@@ -120,7 +122,7 @@
     const title = h('input', { class: 'title-input', value: data.title || 'Tanpa judul', onchange: () => { data.title = title.value; E.flush && E.flush(); } });
     const save = async () => {
       if (!EZ.License.canSave()) return EZ.License.needPro('menyimpan');
-      data.title = title.value; await EZ.store.put(E.serialize()); EZ.toast('Tersimpan di "File Saya" ✅ (otomatis tersimpan juga)', 'ok');
+      data.title = title.value; await EZ.store.put(E.serialize()); EZ.toast('Tersimpan di "File Saya"', 'ok');
     };
     root.appendChild(h('div', { class: 'topbar' },
       h('button', { class: 'iconbtn', title: 'Kembali', onclick: leave }, icon('back')),
@@ -128,6 +130,7 @@
       title, h('div', { class: 'grow' }), h('span', { class: 'hide-m' }, licChip()),
       h('button', { class: 'btn pri', onclick: save }, icon('save'), h('span', { class: 'hide-m' }, 'Simpan'))));
     const banner = demoBanner(); if (banner) root.appendChild(banner);
+    E.el.classList.add('k-' + data.type);
     root.appendChild(E.el);
     editor = E;
     unBack = EZ.onBack(leave);

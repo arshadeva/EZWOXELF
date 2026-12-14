@@ -27,12 +27,16 @@
     const done = EZ.loading('Membuka PDF...');
     try {
       const pdf = await loadPdf(file);
-      const view = h('div', { class: 'pdf-view' });
-      EZ.App.showPanel(file.name, view, [{ label: 'Ubah ke Dokumen', icon: 'doc', fn: () => pdfToDoc(file) }]);
+      const inner = h('div', { class: 'pdf-pages' }); const view = h('div', { class: 'pdf-view' }, inner);
+      let z = 1; const zl = h('span', null, '100%');
+      const setZ = (v) => { z = Math.max(0.5, Math.min(4, v)); inner.style.zoom = z; zl.textContent = Math.round(z * 100) + '%'; };
+      EZ.pinchZoom(view, { get: () => z, set: setZ, min: 0.5, max: 4 });
+      const zoomBox = h('div', { class: 'doc-zoom' }, h('button', { class: 'iconbtn', onclick: () => setZ(z - 0.25) }, EZ.icon('zoomOut')), h('button', { class: 'zl', onclick: () => setZ(1) }, EZ.icon('fit'), zl), h('button', { class: 'iconbtn', onclick: () => setZ(z + 0.25) }, EZ.icon('zoomIn')));
+      EZ.App.showPanel(file.name, h('div', { class: 'pdf-wrap' }, view, zoomBox), [{ label: 'Ubah ke Dokumen', icon: 'doc', fn: () => pdfToDoc(file) }]);
       done();
       for (let i = 1; i <= pdf.numPages; i++) {
         const pg = await pdf.getPage(i); const vp = pg.getViewport({ scale: 1.6 });
-        const c = h('canvas', { width: vp.width, height: vp.height }); view.appendChild(c);
+        const c = h('canvas', { width: vp.width, height: vp.height }); inner.appendChild(c);
         await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
       }
     } catch (e) { done(); EZ.toast('Gagal membuka PDF: ' + e.message, 'err'); }
